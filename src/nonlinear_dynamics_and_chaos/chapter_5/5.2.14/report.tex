@@ -1,0 +1,49 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper, margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern, microtype, amsmath, booktabs, graphicx, caption}
+\captionsetup{font=small, labelfont=bf}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+\graphicspath{{build/}}
+\input{build/values.tex}
+
+\begin{document}
+
+{\Large\bfseries Fixed points of random 2D linear systems}\\[2pt]
+Strogatz, \emph{Nonlinear Dynamics and Chaos}, Problem 5.2.14 \hfill Austin Shank
+
+\medskip\hrule\medskip
+
+\textbf{Problem.} For 2-dimensional linear system $\dot{\mathbf{x}} = A\mathbf{x}$ with the four entries of
+$A = \bigl(\begin{smallmatrix} a & b \\ c & d \end{smallmatrix}\bigr)$ drawn
+independently and uniformly from $[-1, 1]$, estimate how often the origin is
+each type of fixed point.
+
+\textbf{Method.} Each sampled matrix is classified from its trace
+$\tau = a + d$ and determinant $\Delta = ad - bc$: a saddle if $\Delta < 0$,
+otherwise a spiral if $\tau^2 - 4\Delta < 0$ and a node if not. Spirals and
+nodes are stable when $\tau < 0$ and unstable when $\tau > 0$. Borderline cases
+have probability zero. Matrices are drawn in batches of \batchsize{} (seed
+\seed) until every category's 95\% confidence interval half-width is below
+\targetwidth, which took \numsamples{} matrices.
+
+\begin{center}
+\captionof{table}{Estimated proportions with 95\% confidence intervals
+($\pm 1.96$ standard errors).}
+\begin{tabular}{lc}
+\toprule
+Fixed point & Proportion \\
+\midrule
+\resultrows
+\bottomrule
+\end{tabular}
+
+\vspace{14pt}
+\includegraphics[width=0.78\textwidth]{figure.pdf}
+\captionof{figure}{The first \plotpoints{} sampled systems.}
+\end{center}
+
+\end{document}
