@@ -1,0 +1,21 @@
+import matplotlib.pyplot as plt
+from nonlinear_dynamics_and_chaos.utils import System, analyze_system
+
+if __name__ == '__main__':
+    X_RANGE = (-2, 2)
+    Y_RANGE = (-2, 2)
+
+    # Define problem
+    sys = System.from_strings("y", "x*(1+y)-1")
+
+    analyze_system(
+        sys,
+        xlim=X_RANGE,
+        ylim=Y_RANGE,
+        plot=True,
+        n_traj=6,
+        T=5.0,
+        title="Problem 6.1.4"
+    )
+
+    plt.show()
