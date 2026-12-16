@@ -17,27 +17,28 @@ PROBLEM = SOURCE_DIR.name
 BUILD_DIR = SOURCE_DIR / "build"  # LaTeX intermediates
 OUTPUT = SOURCE_DIR.parents[3] / "reports" / f"{PROBLEM}.pdf"
 
-# "5.2.14" is not a valid Python module name, so load solution.py by its path
 _spec = importlib.util.spec_from_file_location("solution", SOURCE_DIR / "solution.py")
 sol = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(sol)
 
-
 def latex_int(n):
     return f"{n:,}".replace(",", "{,}")
-
 
 def main():
     BUILD_DIR.mkdir(exist_ok=True)
 
     rng = np.random.default_rng(sol.SEED)
     relative_counts, num_samples, traces, dets = sol.run_adaptive(
-        rng, sol.TARGET_HALF_WIDTH, sol.BATCH_SIZE, sol.MAX_SAMPLES
+        rng,
+        sol.TARGET_HALF_WIDTH,
+        sol.BATCH_SIZE,
+        sol.MAX_SAMPLES,
+        sol.CONFIDENCE_LEVEL
     )
-    print(sol.summarize(relative_counts, num_samples))
+    print(sol.summarize(relative_counts, num_samples, sol.CONFIDENCE_LEVEL))
 
     rows = "\n".join(
-        rf"{sol.format_label(name)} & ${p:.4f} \pm {sol.half_width(p, num_samples):.4f}$ \\"
+        rf"{sol.format_label(name)} & ${p:.4f} \pm {sol.half_width(p, num_samples, sol.CONFIDENCE_LEVEL):.4f}$ \\"
         for name, p in relative_counts.items()
     )
 
@@ -47,7 +48,8 @@ def main():
         rf"\newcommand{{\batchsize}}{{{latex_int(sol.BATCH_SIZE)}}}",
         rf"\newcommand{{\plotpoints}}{{{latex_int(sol.PLOT_POINTS)}}}",
         rf"\newcommand{{\targetwidth}}{{{sol.TARGET_HALF_WIDTH}}}",
-        rf"\newcommand{{\seed}}{{{sol.SEED}}}",
+        rf"\newcommand{{\confidence}}{{{sol.CONFIDENCE_LEVEL * 100:g}}}",
+        rf"\newcommand{{\zscore}}{{{sol.z_score(sol.CONFIDENCE_LEVEL):.2f}}}",
         rf"\newcommand{{\resultrows}}{{{rows}}}",
     ]) + "\n")
 
@@ -56,15 +58,21 @@ def main():
     ax.collections[0].set_rasterized(True)  # keeps the file small; text and axes stay vector
     fig.savefig(BUILD_DIR / "figure.pdf", dpi=300, bbox_inches="tight")
 
-    subprocess.run(
-        ["pdflatex", "-interaction=nonstopmode", "-halt-on-error",
-         "-output-directory", str(BUILD_DIR), "report.tex"],
-        cwd=SOURCE_DIR, check=True, stdout=subprocess.DEVNULL,
-    )
+    for _ in range(2):  # second pass resolves \ref
+        subprocess.run(
+            [
+                "pdflatex",
+                "-interaction=nonstopmode",
+                "-halt-on-error",
+                "-output-directory",
+                str(BUILD_DIR),
+                "report.tex"
+            ],
+            cwd=SOURCE_DIR, check=True, stdout=subprocess.DEVNULL,
+        )
     OUTPUT.parent.mkdir(exist_ok=True)
     (BUILD_DIR / "report.pdf").replace(OUTPUT)
     print(f"Wrote {OUTPUT}")
-
 
 if __name__ == "__main__":
     main()

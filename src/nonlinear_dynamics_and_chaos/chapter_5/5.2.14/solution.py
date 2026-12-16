@@ -2,9 +2,11 @@
 
 import numpy as np
 import matplotlib.pyplot as plt
+from scipy.stats import norm
 
 # Simulation settings
 SEED = 42
+CONFIDENCE_LEVEL = 0.95
 TARGET_HALF_WIDTH = 0.001
 BATCH_SIZE = 100_000
 MAX_SAMPLES = 50_000_000
@@ -18,11 +20,10 @@ Monte Carlo summary ({num_samples:,} random 2D linear systems)
 {rule}
 {rows}
 {rule}
-Intervals are 95% confidence intervals (± 1.96 standard errors).
+Intervals are {confidence:.0%} confidence intervals (± {z:.2f} standard errors).
 """
 
 ROW_TEMPLATE = "{label:<18} {p:7.4f} ± {half_width:.4f}"
-
 
 def sample_systems(rng, num_samples):
     """Traces and determinants of random matrices [[a, b], [c, d]] whose entries are uniform on [-1, 1]
@@ -89,14 +90,48 @@ def classify(traces, dets):
     return {name: np.count_nonzero(mask) for name, mask in masks.items()}
 
 
-def half_width(p, num_samples):
-    """95% confidence interval half-width"""
+def z_score(confidence):
+    """Two-sided normal critical value for a confidence level, e.g. 0.95 -> 1.96
 
-    return 1.96 * np.sqrt(p * (1 - p) / num_samples)
+    Params
+    ------
+    confidence: float
+        confidence level strictly between 0 and 1
+
+    Returns
+    -------
+    float
+    """
+
+    if not 0 < confidence < 1:
+        raise ValueError(f"confidence must be strictly between 0 and 1, got {confidence}")
+
+    return norm.ppf(0.5 + confidence / 2)
 
 
-def run_adaptive(rng, target, batch_size, max_samples):
-    """Samples random matrices in batches until every category's 95% confidence interval half-width is below the target
+def half_width(p, num_samples, confidence):
+    """Confidence interval half-width/margin of error
+
+    Params
+    ------
+    p: float
+        estimated proportion
+    num_samples: int
+        number of samples the proportion was estimated from
+    confidence: float
+        confidence level of the interval, e.g. 0.95
+
+    Returns
+    -------
+    float
+        half-width of the confidence interval for p
+    """
+
+    return z_score(confidence) * np.sqrt(p * (1 - p) / num_samples)
+
+
+def run_adaptive(rng, target, batch_size, max_samples, confidence):
+    """Samples random matrices in batches until every category's confidence interval half-width is below the target
 
     Params
     ------
@@ -108,6 +143,8 @@ def run_adaptive(rng, target, batch_size, max_samples):
         Samples drawn between convergence checks
     max_samples: int
         Sample limit so it can't run forever
+    confidence: float
+        Confidence level of the intervals, e.g. 0.95
 
     Returns
     -------
@@ -131,7 +168,7 @@ def run_adaptive(rng, target, batch_size, max_samples):
         num_samples += batch_size
 
         relative_counts = {k: v / num_samples for k, v in totals.items()}
-        widest = max(half_width(p, num_samples) for p in relative_counts.values())
+        widest = max(half_width(p, num_samples, confidence) for p in relative_counts.values())
         if widest < target:
             break
     else:
@@ -142,12 +179,23 @@ def run_adaptive(rng, target, batch_size, max_samples):
 
 
 def format_label(name):
-    """Readable version of a category name, e.g. Stable nodes"""
+    """Readable version of a category name, e.g. Stable nodes
+
+    Params
+    ------
+    name: str
+        category name, e.g. stable_nodes
+
+    Returns
+    -------
+    str
+        name with spaces instead of underscores and the first letter capitalized
+    """
 
     return name.replace("_", " ").capitalize()
 
 
-def summarize(relative_counts, num_samples):
+def summarize(relative_counts, num_samples, confidence):
     """Creates a string to summarize the counts
 
     Params
@@ -156,17 +204,26 @@ def summarize(relative_counts, num_samples):
         relative counts of the fixed point types
     num_samples: int
         number of samples the counts were computed from, used for the
-        95% confidence intervals
+        confidence intervals
+    confidence: float
+        confidence level of the intervals, e.g. 0.95
+
+    Returns
+    -------
+    str
+        table of each category's proportion and its confidence interval
     """
 
     rows = []
     for name, p in relative_counts.items():
         rows.append(ROW_TEMPLATE.format(
-            label=format_label(name), p=p, half_width=half_width(p, num_samples)
+            label=format_label(name), p=p, half_width=half_width(p, num_samples, confidence)
         ))
 
     return SUMMARY_TEMPLATE.format(
         num_samples=num_samples,
+        confidence=confidence,
+        z=z_score(confidence),
         rule="-" * 34,
         rows="\n".join(rows),
     )
@@ -206,7 +263,7 @@ def plot_fixed_points(traces, dets):
     ax.set_title('Fixed points of random 2D linear systems')
 
     # Placed where there are few points in each region
-    for text, x, y in [('Saddle\nNodes', -1.4, 1.5),
+    for text, x, y in [('Saddle\npoints', -1.4, 1.5),
                        ('Unstable\nnodes', 0.34, 1.77),
                        ('Stable\nnodes', 0.34, -1.77),
                        ('Unstable\nspirals', 1.5, 0.9),
@@ -220,10 +277,10 @@ def plot_fixed_points(traces, dets):
 def main():
     rng = np.random.default_rng(SEED)
     relative_counts, num_samples, traces, dets = run_adaptive(
-        rng, TARGET_HALF_WIDTH, BATCH_SIZE, MAX_SAMPLES
+        rng, TARGET_HALF_WIDTH, BATCH_SIZE, MAX_SAMPLES, CONFIDENCE_LEVEL
     )
 
-    print(summarize(relative_counts, num_samples))
+    print(summarize(relative_counts, num_samples, CONFIDENCE_LEVEL))
 
     plot_fixed_points(traces[:PLOT_POINTS], dets[:PLOT_POINTS])
     plt.show()

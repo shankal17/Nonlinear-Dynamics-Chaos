@@ -13,26 +13,36 @@
 \begin{document}
 
 {\Large\bfseries Fixed points of random 2D linear systems}\\[2pt]
-Strogatz, \emph{Nonlinear Dynamics and Chaos}, Problem 5.2.14 \hfill Austin Shank
+S.~H.~Strogatz, \emph{Nonlinear Dynamics and Chaos}, Problem 5.2.14 \hfill Austin Shank
 
 \medskip\hrule\medskip
 
-\textbf{Problem.} For 2-dimensional linear system $\dot{\mathbf{x}} = A\mathbf{x}$ with the four entries of
-$A = \bigl(\begin{smallmatrix} a & b \\ c & d \end{smallmatrix}\bigr)$ drawn
-independently and uniformly from $[-1, 1]$, estimate how often the origin is
-each type of fixed point.
+\textbf{Problem:} For a 2-dimensional linear system $\dot{\mathbf{x}} = A\mathbf{x}$ with the entries of $A = \bigl(\begin{smallmatrix} a & b \\ c & d \end{smallmatrix}\bigr)$ drawn independently and uniformly on $[-1, 1]$, estimate how often the origin is each type of fixed point.
 
-\textbf{Method.} Each sampled matrix is classified from its trace
-$\tau = a + d$ and determinant $\Delta = ad - bc$: a saddle if $\Delta < 0$,
-otherwise a spiral if $\tau^2 - 4\Delta < 0$ and a node if not. Spirals and
-nodes are stable when $\tau < 0$ and unstable when $\tau > 0$. Borderline cases
-have probability zero. Matrices are drawn in batches of \batchsize{} (seed
-\seed) until every category's 95\% confidence interval half-width is below
-\targetwidth, which took \numsamples{} matrices.
+\textbf{Soln:} A Monte Carlo simulation was developed where each entry of the coefficient matrix is sampled from a uniform distribution on $[-1, 1]$. The fixed point of each system is then classified from the matrix's trace $\tau$ and determinant $\Delta$. The classifications are as follows:
+\begin{itemize}
+  \setlength{\itemsep}{0pt}
+  \item \emph{Saddle point:} $\Delta < 0$.
+  \item \emph{Unstable node:} $\Delta > 0$, $\tau^2 - 4\Delta > 0$, $\tau > 0$.
+  \item \emph{Stable node:} $\Delta > 0$, $\tau^2 - 4\Delta > 0$, $\tau < 0$.
+  \item \emph{Unstable spiral:} $\Delta > 0$, $\tau^2 - 4\Delta < 0$, $\tau > 0$.
+  \item \emph{Stable spiral:} $\Delta > 0$, $\tau^2 - 4\Delta < 0$, $\tau < 0$.
+\end{itemize}
+Borderline cases (centers, stars, degenerate nodes, and non-isolated fixed points) lie on sets of measure zero, so they occur with probability zero.
+
+Matrices are drawn in batches of \batchsize{} until the \confidence\% confidence interval for every type of fixed point has a margin of error below \targetwidth, which took \numsamples{} matrices in total. Table~\ref{tab:results} lists the resulting estimates.
+
+Figure~\ref{fig:systems} plots the first \plotpoints{} sampled systems by determinant $\Delta$ and trace $\tau$, with the boundaries from the classification superimposed.
 
 \begin{center}
-\captionof{table}{Estimated proportions with 95\% confidence intervals
-($\pm 1.96$ standard errors).}
+\begin{minipage}[c]{0.58\textwidth}
+\centering
+\includegraphics[width=\linewidth]{figure.pdf}
+\captionof{figure}{The first \plotpoints{} sampled systems in the $(\Delta, \tau)$ plane.}\label{fig:systems}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.39\textwidth}
+\centering
+\captionof{table}{Estimated proportions with \confidence\% confidence intervals ($\pm \zscore$ standard errors).}\label{tab:results}
 \begin{tabular}{lc}
 \toprule
 Fixed point & Proportion \\
@@ -40,10 +50,7 @@ Fixed point & Proportion \\
 \resultrows
 \bottomrule
 \end{tabular}
-
-\vspace{14pt}
-\includegraphics[width=0.78\textwidth]{figure.pdf}
-\captionof{figure}{The first \plotpoints{} sampled systems.}
+\end{minipage}
 \end{center}
 
 \end{document}
