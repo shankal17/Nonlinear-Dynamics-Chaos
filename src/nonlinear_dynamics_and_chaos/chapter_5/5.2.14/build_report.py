@@ -3,13 +3,12 @@
 Run from anywhere with: poetry run python src/nonlinear_dynamics_and_chaos/chapter_5/5.2.14/build_report.py
 """
 
+import importlib.util
 import subprocess
 from pathlib import Path
 
 import matplotlib
 import numpy as np
-
-import solution as sol
 
 matplotlib.use("Agg")  # write files without opening a window
 
@@ -17,6 +16,11 @@ SOURCE_DIR = Path(__file__).resolve().parent
 PROBLEM = SOURCE_DIR.name
 BUILD_DIR = SOURCE_DIR / "build"  # LaTeX intermediates
 OUTPUT = SOURCE_DIR.parents[3] / "reports" / f"{PROBLEM}.pdf"
+
+# "5.2.14" is not a valid Python module name, so load solution.py by its path
+_spec = importlib.util.spec_from_file_location("solution", SOURCE_DIR / "solution.py")
+sol = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(sol)
 
 
 def latex_int(n):
