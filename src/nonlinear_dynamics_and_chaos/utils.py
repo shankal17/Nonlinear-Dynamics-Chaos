@@ -6,6 +6,7 @@ import matplotlib.pyplot as plt
 
 from scipy.integrate import solve_ivp
 from scipy.optimize import root
+from scipy.spatial import cKDTree
 from typing import Callable, Optional
 from dataclasses import dataclass
 
@@ -636,14 +637,28 @@ def phase_portrait(sys, xlim=(-3, 3), ylim=(-3, 3), n_traj=6, T=30.0, ax=None, t
         ax.contour(Xg, Yg, Z, levels=[0], colors=col, linewidths=2, zorder=3)
         ax.plot([], [], color=col, lw=2, label=lab)
 
-    # 3. sample trajectories, forward and backward from a grid of starts
-    for a in np.linspace(*xlim, n_traj + 2)[1:-1]:
-        for b in np.linspace(*ylim, n_traj + 2)[1:-1]:
+    # 3. sample trajectories, forward and backward from a grid of starts. Skip trajectories close to others
+    xs, ys = np.linspace(*xlim, n_traj + 2)[1:-1], np.linspace(*ylim, n_traj + 2)[1:-1]
+    tol = 0.35 * min(xs[1] - xs[0], ys[1] - ys[0]) if n_traj > 1 else 0.0
+    drawn, tree = [], None
+    for a in xs:
+        for b in ys:
+            if tree is not None and tree.query([a, b])[0] < tol:
+                continue
             back = trace(sys, [a, b], T, xlim, ylim, backward=True)
             fwd = trace(sys, [a, b], T, xlim, ylim)
             path = np.hstack([back[:, :0:-1], fwd])  # one curve, in time order
             ax.plot(path[0], path[1], color="0.35", lw=1.3, zorder=2)
             _arrowhead(ax, path)
+            if tol > 0:
+                # resample by arc length so sparse solver steps leave no gaps
+                s = np.r_[0, np.cumsum(np.hypot(*np.diff(path, axis=1)))]
+                if s[-1] > 0:
+                    s_new = np.arange(0, s[-1], tol / 4)
+                    path = np.vstack([np.interp(s_new, s, path[0]),
+                                      np.interp(s_new, s, path[1])])
+                drawn.append(path.T)
+                tree = cKDTree(np.vstack(drawn))
 
     # 4. fixed points, classification, separatrices
     seen = set()
