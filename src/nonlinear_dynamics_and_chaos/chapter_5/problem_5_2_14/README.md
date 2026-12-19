@@ -10,14 +10,14 @@ often the origin is each type of fixed point.
 trace $\tau$ and determinant $\Delta$, and keep sampling in batches until every
 proportion's confidence interval is narrow enough.
 
-**Results.** See the [report](../../../../reports/5.2.14.pdf).
+**Results.** See the [report](../../../../reports/chapter_5/5.2.14.pdf).
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
 | `solution.py` | Runs the simulation, prints the proportions and shows the plot |
-| `build_report.py` | Reruns the simulation and writes `reports/5.2.14.pdf` |
+| `build_report.py` | Reruns the simulation and writes `reports/chapter_5/5.2.14.pdf` |
 | `report.tex` | Report text and layout |
 
 `build/` holds generated LaTeX files and is safe to delete.

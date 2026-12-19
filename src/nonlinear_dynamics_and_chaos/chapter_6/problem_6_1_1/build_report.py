@@ -13,7 +13,7 @@ matplotlib.use("Agg")
 SOURCE_DIR = Path(__file__).resolve().parent
 PROBLEM = SOURCE_DIR.name.removeprefix("problem_").replace("_", ".")
 BUILD_DIR = SOURCE_DIR / "build"  # LaTeX intermediates
-OUTPUT = SOURCE_DIR.parents[3] / "reports" / f"{PROBLEM}.pdf"
+OUTPUT = SOURCE_DIR.parents[3] / "reports" / SOURCE_DIR.parent.name / f"{PROBLEM}.pdf"  # e.g. reports/chapter_6/6.1.1.pdf
 
 def main():
     BUILD_DIR.mkdir(exist_ok=True)
@@ -45,7 +45,7 @@ def main():
         ],
         cwd=SOURCE_DIR, check=True, stdout=subprocess.DEVNULL,
     )
-    OUTPUT.parent.mkdir(exist_ok=True)
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     (BUILD_DIR / "report.pdf").replace(OUTPUT)
     print(f"Wrote {OUTPUT}")
 
