@@ -622,7 +622,7 @@ def phase_portrait(sys, xlim=(-3, 3), ylim=(-3, 3), n_traj=6, T=30.0, ax=None, t
     if analysis is None:
         analysis = analyze_system(sys, xlim, ylim, verbose=verbose)
     if ax is None:
-        fig, ax = plt.subplots(figsize=(8, 7))
+        fig, ax = plt.subplots(figsize=(8, 7), layout="constrained")  # leaves room for the legend
 
     # 1. direction field (normalized arrows)
     X, Y = np.meshgrid(np.linspace(*xlim, 25), np.linspace(*ylim, 25))
@@ -692,6 +692,6 @@ def phase_portrait(sys, xlim=(-3, 3), ylim=(-3, 3), n_traj=6, T=30.0, ax=None, t
     ax.set_xlim(xlim); ax.set_ylim(ylim)
     ax.set_xlabel("x"); ax.set_ylabel("y")
     ax.set_title(title or sys.label, fontsize=10)
-    ax.legend(loc="best", fontsize=8, framealpha=0.9)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=3, fontsize=8, frameon=False)
 
     return ax, analysis
