@@ -14,7 +14,7 @@ if __name__ == '__main__':
         ylim=Y_RANGE,
         plot=True,
         n_traj=6,
-        T=5.0,
+        T=30.0,
         title="Problem 6.1.10"
     )
 

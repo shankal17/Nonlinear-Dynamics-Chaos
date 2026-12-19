@@ -257,6 +257,9 @@ def classify(J, tol=1e-6):
 
     tr = np.trace(J)
     det = np.linalg.det(J)
+    print('Jacobian:\n', J)
+    print('trace:', tr)
+    print('determinate', det)
     disc = tr**2 - 4 * det
     scale = max(1.0, np.abs(J).max())
 
