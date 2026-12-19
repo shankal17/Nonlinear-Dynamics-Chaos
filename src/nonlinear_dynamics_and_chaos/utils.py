@@ -680,7 +680,7 @@ def phase_portrait(sys, xlim=(-3, 3), ylim=(-3, 3), n_traj=6, T=30.0, ax=None, t
                             lw=1.8, ls="-" if lam > 0 else "--", zorder=4)
 
         st = STYLE[kind]
-        ax.plot(*p, st["marker"], ms=11, mec=st["color"], mew=2,
+        ax.plot(*p, st["marker"], ms=8, mec=st["color"], mew=2,
                 mfc=st["color"] if st["fill"] else "white", zorder=6,
                 label=None if name in seen else name)
         seen.add(name)
